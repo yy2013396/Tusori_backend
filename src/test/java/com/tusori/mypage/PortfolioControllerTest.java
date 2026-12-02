@@ -25,7 +25,7 @@ class PortfolioControllerTest {
         when(auth.getUserId("Bearer token")).thenReturn(7L);
         var user = new PortfolioService.UserInfo(7L, "투설이", null, 10000000L, 10000000L, 0);
         var interest = new PortfolioService.Interest("005930", "삼성전자", "미분류", "70000",
-                100, BigDecimal.ONE, 70000, 71000, 69000, 1000, "미제공");
+                100, BigDecimal.ONE, 70000, 71000, 69000, 1000, "미제공", null);
         when(service.mypage(7L)).thenReturn(new PortfolioService.MyPage(
                 user, List.of(interest), List.of(), List.of(), List.of()));
 
