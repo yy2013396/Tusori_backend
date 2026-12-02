@@ -20,3 +20,20 @@ kakao:
 jwt:
   secret: ${JWT_SECRET:}
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+stock:
+  api:
+    service-key: ${STOCK_API_SERVICE_KEY:}
+  import:
+    enabled: ${STOCK_IMPORT_ENABLED:false}
+    date: ${STOCK_IMPORT_DATE:}
+    page: ${STOCK_IMPORT_PAGE:1}
+    size: ${STOCK_IMPORT_SIZE:100}
+kis:
+  app-key: ${KIS_APP_KEY:}
+  app-secret: ${KIS_APP_SECRET:}
+  base-url: ${KIS_BASE_URL:https://openapi.koreainvestment.com:9443}
+  websocket:
+    enabled: ${KIS_WEBSOCKET_ENABLED:false}
+    url: ${KIS_WEBSOCKET_URL:ws://ops.koreainvestment.com:21000}
+    codes: ${KIS_WEBSOCKET_CODES:}
