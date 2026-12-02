@@ -102,6 +102,31 @@ public class KisClient {
         }
     }
 
+    public JsonNode marketData(String path, String trId, Map<String, String> params) {
+        String accessToken = accessToken();
+        try {
+            JsonNode result = client.get()
+                    .uri(builder -> {
+                        builder.path(path);
+                        params.forEach((key, value) -> builder.queryParam(key, value));
+                        return builder.build();
+                    })
+                    .headers(headers -> {
+                        headers.setBearerAuth(accessToken);
+                        headers.set("appkey", appKey);
+                        headers.set("appsecret", appSecret);
+                        headers.set("tr_id", trId);
+                        headers.set("custtype", "P");
+                    }).retrieve().body(JsonNode.class);
+            if (result == null || !"0".equals(result.path("rt_cd").asText())) {
+                throw unavailable();
+            }
+            return result.path("output");
+        } catch (RestClientException e) {
+            throw unavailable();
+        }
+    }
+
     StockQuote parseQuote(String code, JsonNode result) {
         if (result == null || !"0".equals(result.path("rt_cd").asText())) {
             throw unavailable();
