@@ -41,13 +41,17 @@ public class JwtProvider {
     public Long getUserId(String token) {
         SecretKey key = key();
         try {
-            String subject = Jwts.parser()
+            var claims = Jwts.parser()
                     .verifyWith(key)
                     .build()
                     .parseSignedClaims(token)
-                    .getPayload()
-                    .getSubject();
-            long userId = Long.parseLong(subject);
+                    .getPayload();
+            if (claims.getExpiration() == null || claims.getIssuedAt() == null
+                    || claims.getIssuedAt().after(new Date())
+                    || !claims.getExpiration().after(claims.getIssuedAt())) {
+                throw new IllegalArgumentException();
+            }
+            long userId = Long.parseLong(claims.getSubject());
             if (userId <= 0) {
                 throw new IllegalArgumentException();
             }

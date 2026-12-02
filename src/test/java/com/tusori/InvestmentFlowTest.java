@@ -28,7 +28,8 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "jwt.secret=integration-test-key-not-for-production-123456")
+@SpringBootTest(properties = {"jwt.secret=integration-test-key-not-for-production-123456",
+        "app.cors.allowed-origins=http://localhost:3000"})
 @AutoConfigureMockMvc
 class InvestmentFlowTest {
 
@@ -152,7 +153,9 @@ class InvestmentFlowTest {
                 .andExpect(jsonPath("$.user_data.save_stocks[0][0].Name").value(NAME));
         mvc.perform(get("/fastapi/mypage").header("Authorization", token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.save_stocks[0].valuation").value(40000))
-                .andExpect(jsonPath("$.interest_stocks[0].Code").value(CODE));
+                .andExpect(jsonPath("$.interest_stocks[0].Code").value(CODE))
+                .andExpect(jsonPath("$.interest_stocks[0].Sector").value(SECTOR))
+                .andExpect(jsonPath("$.interest_stocks[0].Marcap").value(100000000000L));
 
         mvc.perform(post("/springboot/sic/sell").param("code", CODE).header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"price\":1,\"amount\":1}"))
@@ -202,6 +205,39 @@ class InvestmentFlowTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"price\":1,\"amount\":1}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(delete("/springboot/user")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void 허용된출처의사전요청만통과하고주문재시도는한번만체결한다() throws Exception {
+        mvc.perform(options("/springboot/sic/buy")
+                        .header("Origin", "http://localhost:3000")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "authorization,content-type,idempotency-key"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
+        mvc.perform(options("/springboot/sic/buy")
+                        .header("Origin", "https://untrusted.example")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
+
+        String token = login("first-code");
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/springboot/sic/buy").param("code", CODE)
+                            .header("Authorization", token).header("Idempotency-Key", "request-1")
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"price\":1,\"amount\":2}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.available_assets").value(9800000))
+                    .andExpect(jsonPath("$.data.reserves").value(2));
+        }
+        mvc.perform(get("/springboot/notification/").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(1));
+        mvc.perform(post("/springboot/sic/buy").param("code", CODE)
+                        .header("Authorization", token).header("Idempotency-Key", "request-1")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"price\":1,\"amount\":3}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.status").value("ERROR"));
+        mvc.perform(post("/springboot/sic/buy").param("code", CODE)
+                        .header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"amount\":0}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value("ERROR"));
     }
 
     private String login(String code) throws Exception {

@@ -42,8 +42,11 @@ public class PortfolioService {
         List<Interest> interests = snapshot.bookmarks().stream().map(item -> {
             String code = item.getStockCode();
             StockQuote q = quote(prices, code);
-            return new Interest(code, snapshot.name(code), "미분류", Long.toString(q.price()),
-                    q.change(), q.changeRate(), q.open(), q.high(), q.low(), q.volume(), "미제공");
+            var profile = snapshot.profiles().get(code);
+            var daily = snapshot.prices().get(code);
+            return new Interest(code, snapshot.name(code), profile == null ? "미분류" : profile.getIndustry(),
+                    Long.toString(q.price()), q.change(), q.changeRate(), q.open(), q.high(), q.low(), q.volume(),
+                    daily == null ? "미제공" : daily.getMarketCap(), daily == null ? null : daily.getBaseDate());
         }).toList();
 
         History history = history(snapshot);
@@ -116,7 +119,7 @@ public class PortfolioService {
                            long my_quantity, long retention_date, long valuation,
                            BigDecimal valuation_rate, long market_value) {}
     public record Interest(String Code, String Name, String Sector, String Close, long Changes,
-                           BigDecimal ChagesRatio, long Open, long High, long Low, long Volume, String Marcap) {}
+                           BigDecimal ChagesRatio, long Open, long High, long Low, long Volume, Object Marcap, LocalDate marcap_date) {}
     public record TradeRecord(String name, String sell_or_buy_date, String record_date,
                               long contract_price, long quantity, BigDecimal proceeds_rate, long proceeds) {}
     private record History(List<TradeRecord> buys, List<TradeRecord> sells) {}

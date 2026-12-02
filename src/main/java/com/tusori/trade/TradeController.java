@@ -19,19 +19,27 @@ public class TradeController {
     @PostMapping("/buy")
     public ApiResponse<TradeService.TradeResult> buy(
             @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "Idempotency-Key", required = false) String requestKey,
             @RequestParam String code,
             @Valid @RequestBody OrderRequest request) {
-        return ApiResponse.ok(tradeService.order(authSupport.getUserId(authorization),
-                code, request.amount(), Trade.Side.BUY));
+        return order(authorization, requestKey, code, request, Trade.Side.BUY);
     }
 
     @PostMapping("/sell")
     public ApiResponse<TradeService.TradeResult> sell(
             @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "Idempotency-Key", required = false) String requestKey,
             @RequestParam String code,
             @Valid @RequestBody OrderRequest request) {
-        return ApiResponse.ok(tradeService.order(authSupport.getUserId(authorization),
-                code, request.amount(), Trade.Side.SELL));
+        return order(authorization, requestKey, code, request, Trade.Side.SELL);
+    }
+
+    private ApiResponse<TradeService.TradeResult> order(String authorization, String requestKey,
+                                                        String code, OrderRequest request, Trade.Side side) {
+        Long userId = authSupport.getUserId(authorization);
+        return ApiResponse.ok(requestKey == null
+                ? tradeService.order(userId, code, request.amount(), side)
+                : tradeService.order(userId, code, request.amount(), side, requestKey));
     }
 
     public record OrderRequest(Long price, @NotNull @Positive Long amount) {}

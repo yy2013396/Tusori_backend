@@ -43,3 +43,7 @@ sector:
     enabled: ${SECTOR_IMPORT_ENABLED:false}
     profile-file: ${SECTOR_PROFILE_FILE:}
     date: ${SECTOR_IMPORT_DATE:}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
