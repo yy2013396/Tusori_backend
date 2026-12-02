@@ -1,5 +1,6 @@
 package com.yujeong.tusori.mypage;
 
+import com.yujeong.tusori.notification.NotificationRepository;
 import com.yujeong.tusori.stock.Stock;
 import com.yujeong.tusori.stock.StockRepository;
 import com.yujeong.tusori.trade.*;
@@ -27,6 +28,7 @@ public class PortfolioSnapshot {
     private final TradeRepository trades;
     private final WatchlistRepository watchlists;
     private final StockRepository stocks;
+    private final NotificationRepository notifications;
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Snapshot read(Long userId) {
@@ -52,6 +54,7 @@ public class PortfolioSnapshot {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "회원 정보를 확인할 수 없습니다."));
         holdings.deleteAll(holdings.findByUserId(userId));
         trades.deleteAll(trades.findByUserIdOrderByIdAsc(userId));
+        notifications.deleteByUserId(userId);
         user.resetAssets();
     }
 

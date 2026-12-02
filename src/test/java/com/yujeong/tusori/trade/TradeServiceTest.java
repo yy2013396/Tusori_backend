@@ -1,5 +1,6 @@
 package com.yujeong.tusori.trade;
 
+import com.yujeong.tusori.notification.NotificationRepository;
 import com.yujeong.tusori.stock.StockQuote;
 import com.yujeong.tusori.stock.StockQuoteService;
 import com.yujeong.tusori.user.User;
@@ -38,6 +39,8 @@ class TradeServiceTest {
     private TradeRepository trades;
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private NotificationRepository notifications;
 
     @MockitoBean
     private StockQuoteService quoteService;
@@ -56,6 +59,7 @@ class TradeServiceTest {
         if (userId != null) {
             trades.deleteAll(trades.findByUserIdOrderByTradedAtDesc(userId));
             holdings.deleteAll(holdings.findByUserId(userId));
+            notifications.deleteAll(notifications.findByUserIdOrderByCreatedAtDescIdDesc(userId));
             users.deleteById(userId);
         }
     }
