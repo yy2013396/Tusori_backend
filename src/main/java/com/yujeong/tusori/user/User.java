@@ -51,4 +51,8 @@ public class User {
         }
         assets = Math.addExact(assets, amount);
     }
+
+    public void resetAssets() {
+        assets = INITIAL_ASSETS;
+    }
 }
