@@ -1,6 +1,10 @@
 package com.tusori.mypage;
 
 import com.tusori.notification.NotificationRepository;
+import com.tusori.sector.CompanyProfile;
+import com.tusori.sector.CompanyProfileRepository;
+import com.tusori.sector.DailyPrice;
+import com.tusori.sector.DailyPriceRepository;
 import com.tusori.stock.Stock;
 import com.tusori.stock.StockRepository;
 import com.tusori.trade.*;
@@ -29,6 +33,8 @@ public class PortfolioSnapshot {
     private final WatchlistRepository watchlists;
     private final StockRepository stocks;
     private final NotificationRepository notifications;
+    private final CompanyProfileRepository profiles;
+    private final DailyPriceRepository prices;
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Snapshot read(Long userId) {
@@ -45,7 +51,12 @@ public class PortfolioSnapshot {
 
         Map<String, Stock> catalog = stocks.findAllById(codes).stream()
                 .collect(Collectors.toMap(Stock::getCode, Function.identity()));
-        return new Snapshot(user, positions, history, bookmarks, catalog);
+        List<String> interestCodes = bookmarks.stream().map(Watchlist::getStockCode).toList();
+        Map<String, CompanyProfile> companyProfiles = profiles.findAllById(interestCodes).stream()
+                .collect(Collectors.toMap(CompanyProfile::getCode, Function.identity()));
+        Map<String, DailyPrice> dailyPrices = prices.findAllById(interestCodes).stream()
+                .collect(Collectors.toMap(DailyPrice::getCode, Function.identity()));
+        return new Snapshot(user, positions, history, bookmarks, catalog, companyProfiles, dailyPrices);
     }
 
     @Transactional
@@ -59,7 +70,8 @@ public class PortfolioSnapshot {
     }
 
     public record Snapshot(User user, List<Holding> positions, List<Trade> history,
-                           List<Watchlist> bookmarks, Map<String, Stock> catalog) {
+                           List<Watchlist> bookmarks, Map<String, Stock> catalog,
+                           Map<String, CompanyProfile> profiles, Map<String, DailyPrice> prices) {
         public String name(String code) {
             Stock stock = catalog.get(code);
             return stock == null ? code : stock.getName();
