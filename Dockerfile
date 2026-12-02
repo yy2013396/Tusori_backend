@@ -1,5 +1,8 @@
 FROM gradle:8.12-jdk17 AS build
+USER root
+RUN mkdir -p /workspace && chown gradle:gradle /workspace
 WORKDIR /workspace
+USER gradle
 COPY --chown=gradle:gradle build.gradle settings.gradle ./
 COPY --chown=gradle:gradle src ./src
 RUN gradle bootJar --no-daemon
