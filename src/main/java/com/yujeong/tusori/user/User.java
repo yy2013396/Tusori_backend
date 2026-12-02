@@ -37,4 +37,18 @@ public class User {
         this.nickname = nickname;
         this.assets = INITIAL_ASSETS;
     }
+
+    public void debit(long amount) {
+        if (amount <= 0 || assets < amount) {
+            throw new IllegalArgumentException("투자금이 부족합니다.");
+        }
+        assets -= amount;
+    }
+
+    public void credit(long amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("거래 금액을 확인해주세요.");
+        }
+        assets = Math.addExact(assets, amount);
+    }
 }
