@@ -19,13 +19,11 @@ public class StockCatalogService {
         }
         List<Stock> stocks = client.getStocks(date, page, size);
         for (Stock stock : stocks) {
-            repository.findById(stock.getCode()).ifPresent(existing -> {
+            Stock target = repository.findById(stock.getCode()).map(existing -> {
                 existing.update(stock);
-                repository.save(existing);
-            });
-            if (!repository.existsById(stock.getCode())) {
-                repository.save(stock);
-            }
+                return existing;
+            }).orElse(stock);
+            repository.save(target);
         }
         return stocks.size();
     }
