@@ -175,6 +175,41 @@ class TradeServiceTest {
         }
     }
 
+    @Test
+    void 동시재요청도같은키로한번만체결하고기존응답을반환한다() throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        Callable<TradeService.TradeResult> order = () -> {
+            ready.countDown();
+            if (!start.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("동시 주문 시작 실패");
+            }
+            return service.order(userId, CODE, 2, Trade.Side.BUY, "order-123");
+        };
+        try {
+            var first = executor.submit(order);
+            var second = executor.submit(order);
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            var result = first.get(20, TimeUnit.SECONDS);
+            assertThat(second.get(20, TimeUnit.SECONDS)).isEqualTo(result);
+            assertThat(result.available_assets()).isEqualTo(9_800_000L);
+            assertThat(holdings.findByUserIdAndStockCode(userId, CODE).orElseThrow().getQuantity()).isEqualTo(2);
+            assertThat(trades.findByUserIdOrderByTradedAtDesc(userId)).hasSize(1);
+            assertThat(notifications.findByUserIdOrderByCreatedAtDescIdDesc(userId)).hasSize(1);
+
+            when(quoteService.getQuote(CODE)).thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY));
+            assertThat(service.order(userId, CODE, 2, Trade.Side.BUY, "order-123")).isEqualTo(result);
+            assertThatThrownBy(() -> service.order(userId, CODE, 3, Trade.Side.BUY, "order-123"))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+    }
+
     private void setPrice(long price) {
         when(quoteService.getQuote(CODE)).thenAnswer(invocation -> quote(price, Instant.now()));
     }
