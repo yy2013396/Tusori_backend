@@ -1,5 +1,9 @@
 package com.yujeong.tusori.trade;
 
+import com.yujeong.tusori.notification.Notification;
+import com.yujeong.tusori.notification.NotificationRepository;
+import com.yujeong.tusori.stock.Stock;
+import com.yujeong.tusori.stock.StockRepository;
 import com.yujeong.tusori.user.User;
 import com.yujeong.tusori.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +19,8 @@ public class TradeTransaction {
     private final UserRepository userRepository;
     private final HoldingRepository holdingRepository;
     private final TradeRepository tradeRepository;
+    private final NotificationRepository notifications;
+    private final StockRepository stocks;
 
     @Transactional
     public TradeService.TradeResult execute(Long userId, String code, long amount, long price, Trade.Side side) {
@@ -48,6 +54,10 @@ public class TradeTransaction {
         }
 
         tradeRepository.save(new Trade(userId, code, side, amount, price, totalAmount));
+
+        String name = stocks.findById(code).map(Stock::getName).orElse(code);
+        String action = side == Trade.Side.BUY ? "매수" : "매도";
+        notifications.save(new Notification(userId, name + " " + amount + "주 " + action + " 체결"));
         return new TradeService.TradeResult(user.getAssets(), holding.averagePurchase(),
                 holding.getQuantity(), price);
     }
