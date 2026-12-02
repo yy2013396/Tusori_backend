@@ -37,3 +37,9 @@ kis:
     enabled: ${KIS_WEBSOCKET_ENABLED:false}
     url: ${KIS_WEBSOCKET_URL:ws://ops.koreainvestment.com:21000}
     codes: ${KIS_WEBSOCKET_CODES:}
+
+sector:
+  import:
+    enabled: ${SECTOR_IMPORT_ENABLED:false}
+    profile-file: ${SECTOR_PROFILE_FILE:}
+    date: ${SECTOR_IMPORT_DATE:}
