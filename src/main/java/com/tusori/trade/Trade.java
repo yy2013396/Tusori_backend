@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 @Entity
-@Table(name = "trades", indexes = {
+@Table(name = "trades", uniqueConstraints = @UniqueConstraint(name = "uk_trade_request", columnNames = {"user_id", "request_key"}), indexes = {
         @Index(name = "idx_trade_user_time", columnList = "user_id,traded_at")
 })
 @Getter
@@ -42,6 +42,28 @@ public class Trade {
 
     @Column(name = "traded_at", nullable = false)
     private Instant tradedAt;
+
+    @Column(name = "request_key", length = 64)
+    private String requestKey;
+
+    private Long resultAssets;
+    private Long resultAverage;
+    private Long resultQuantity;
+
+    public void recordRequest(String key, TradeService.TradeResult result) {
+        requestKey = key;
+        resultAssets = result.available_assets();
+        resultAverage = result.average_purchase();
+        resultQuantity = result.reserves();
+    }
+
+    public TradeService.TradeResult replay(String code, long amount, Side requestedSide) {
+        if (!stockCode.equals(code) || quantity != amount || side != requestedSide) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "이미 다른 주문에 사용된 요청 키입니다.");
+        }
+        return new TradeService.TradeResult(resultAssets, resultAverage, resultQuantity, price);
+    }
 
     public Trade(Long userId, String stockCode, Side side, long quantity, long price, long totalAmount) {
         this.userId = userId;
