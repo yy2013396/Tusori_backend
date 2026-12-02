@@ -7,4 +7,6 @@ import java.util.List;
 public interface TradeRepository extends JpaRepository<Trade, Long> {
 
     List<Trade> findByUserIdOrderByTradedAtDesc(Long userId);
+
+    List<Trade> findByUserIdOrderByIdAsc(Long userId);
 }
