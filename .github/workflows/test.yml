@@ -64,6 +64,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate AWS deployment configuration
+        env:
+          TUSORI_IMAGE: example.invalid/tusori:test
+        run: |
+          bash -n deploy/aws/release.sh
+          docker compose -f deploy/aws/compose.yml config --quiet
+
       - name: Build and start containers
         run: docker compose up --build --wait --wait-timeout 180
 
